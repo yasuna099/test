@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>MemberHub - News, Replies & Live Chat</title>
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --primary-dark: #5a4bd1;
+            --bg: #f0f2f5;
+            --card-bg: #ffffff;
+            --text: #2d3436;
+            --text-light: #636e72;
+            --border: #dfe6e9;
+            --error: #e74c3c;
+            --success: #27ae60;
+            --shadow: 0 10px 40px rgba(0,0,0,0.08);
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --sidebar-width: 250px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #e8ecf1 0%, #dce3ea 30%, #eef1f5 60%, #e4e9f0 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+        body::before, body::after {
+            content: '';
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        body::before {
+            top: -250px; right: -200px;
+            width: 600px; height: 600px;
+            background: radial-gradient(circle, rgba(108,92,231,0.07) 0%, transparent 70%);
+        }
+        body::after {
+            bottom: -200px; left: -150px;
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, rgba(108,92,231,0.06) 0%, transparent 70%);
+        }
+
+        .login-container { width: 100%; max-width: 440px; position: relative; z-index: 1; }
+        .card { background: var(--card-bg); border-radius: 24px; box-shadow: var(--shadow), 0 0 0 1px rgba(0,0,0,0.03); padding: 40px 36px; transition: all var(--transition); }
+        .logo-area { text-align: center; margin-bottom: 8px; }
+        .logo-icon { width: 56px; height: 56px; background: linear-gradient(135deg, var(--primary), #a29bfe); border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 6px; box-shadow: 0 8px 24px rgba(108,92,231,0.25); }
+        .logo-icon svg { width: 28px; height: 28px; fill: none; stroke: white; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .tabs { display: flex; background: #f7f8fa; border-radius: 14px; padding: 5px; margin-bottom: 28px; position: relative; }
+        .tabs::after { content: ''; position: absolute; top: 5px; left: 5px; width: calc(50% - 5px); height: calc(100% - 10px); background: white; border-radius: 10px; transition: transform var(--transition); box-shadow: 0 2px 8px rgba(0,0,0,0.06); z-index: 0; }
+        .tabs.register-active::after { transform: translateX(100%); }
+        .tab-btn { flex: 1; padding: 13px 20px; border: none; background: transparent; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--text-light); border-radius: 10px; position: relative; z-index: 1; transition: color var(--transition); letter-spacing: 0.01em; }
+        .tab-btn.active { color: var(--primary); }
+        .form-container { position: relative; overflow: hidden; }
+        .form-panel { display: none; animation: fadeSlideIn 0.4s ease forwards; }
+        .form-panel.active { display: block; }
+        @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        .form-group { margin-bottom: 18px; position: relative; }
+        .form-group label { display: block; font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; letter-spacing: 0.02em; text-transform: uppercase; opacity: 0.7; }
+        .input-wrapper { position: relative; display: flex; align-items: center; }
+        .input-wrapper input { width: 100%; padding: 14px 16px; padding-right: 44px; border: 2px solid var(--border); border-radius: 12px; font-size: 15px; color: var(--text); background: #fafbfc; transition: all var(--transition); outline: none; font-family: inherit; }
+        .input-wrapper input:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 4px rgba(108,92,231,0.08); }
+        .input-icon { position: absolute; right: 14px; width: 20px; height: 20px; color: #b2bec3; pointer-events: none; }
+        .toggle-password { position: absolute; right: 14px; background: none; border: none; cursor: pointer; padding: 4px; color: #b2bec3; z-index: 2; }
+        .error-message { font-size: 12px; color: var(--error); margin-top: 5px; display: none; align-items: center; gap: 4px; }
+        .error-message.visible { display: flex; }
+        .forgot-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; font-size: 13px; }
+        .remember-me { display: flex; align-items: center; gap: 7px; cursor: pointer; color: var(--text-light); }
+        .forgot-link { color: var(--primary); text-decoration: none; font-weight: 600; }
+        .submit-btn { width: 100%; padding: 15px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all var(--transition); position: relative; overflow: hidden; }
+        .submit-btn:hover { box-shadow: 0 8px 28px rgba(108,92,231,0.35); transform: translateY(-1px); }
+        .spinner { display: none; width: 20px; height: 20px; border: 2.5px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); }
+        .submit-btn.loading .spinner { display: block; }
+        .submit-btn.loading .btn-text { opacity: 0.6; }
+        @keyframes spin { to { transform: translateY(-50%) rotate(360deg); } }
+        .terms-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 20px; font-size: 13px; color: var(--text-light); }
+        .password-strength { display: flex; gap: 5px; margin-top: 8px; }
+        .strength-bar { flex: 1; height: 4px; background: #e9ecef; border-radius: 2px; }
+        .strength-bar.active.weak { background: #e74c3c; }
+        .strength-bar.active.medium { background: #f39c12; }
+        .strength-bar.active.strong { background: #27ae60; }
+        .strength-text { font-size: 11px; margin-top: 4px; }
+
+        /* Dashboard Layout */
+        .dashboard { display: none; width: 100%; max-width: 1300px; min-height: 85vh; background: white; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.1); overflow: hidden; z-index: 2; position: relative; margin: 20px auto; }
+        .dashboard.active { display: flex; }
+        .sidebar { width: var(--sidebar-width); background: #1e1e2f; color: white; display: flex; flex-direction: column; padding: 25px 0; flex-shrink: 0; }
+        .sidebar-header { padding: 0 20px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 15px; }
+        .sidebar-header h2 { font-size: 20px; font-weight: 700; background: linear-gradient(135deg, #a29bfe, var(--primary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .user-info { padding: 10px 20px; margin-bottom: 10px; font-size: 14px; color: #b2bec3; display: flex; align-items: center; gap: 8px; }
+        .user-info svg { width: 18px; height: 18px; }
+        .nav-menu { list-style: none; flex: 1; }
+        .nav-item { padding: 12px 20px; cursor: pointer; display: flex; align-items: center; gap: 12px; font-weight: 500; font-size: 15px; transition: 0.2s; border-left: 3px solid transparent; color: #b2bec3; }
+        .nav-item:hover, .nav-item.active { background: rgba(108,92,231,0.15); color: white; border-left-color: var(--primary); }
+        .nav-item svg { width: 20px; height: 20px; }
+        .logout-btn { margin: 20px 20px 0; padding: 12px; background: rgba(255,255,255,0.08); border: none; color: #ff7675; border-radius: 8px; cursor: pointer; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; }
+        .logout-btn:hover { background: rgba(255,118,117,0.2); }
+        .main-content { flex: 1; padding: 30px; background: #f8f9fa; overflow-y: auto; }
+        .panel { display: none; animation: fadeSlideIn 0.3s ease; }
+        .panel.active { display: block; }
+        .panel h3 { font-size: 24px; margin-bottom: 20px; color: var(--text); display: flex; align-items: center; gap: 10px; }
+        .card-style { background: white; border-radius: 16px; padding: 25px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); margin-bottom: 20px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        @media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
+        .input-field { display: flex; flex-direction: column; gap: 5px; }
+        .input-field label { font-size: 13px; font-weight: 600; color: #555; }
+        .input-field input, .input-field select { padding: 12px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 14px; transition: 0.2s; outline: none; }
+        .input-field input:focus { border-color: var(--primary); }
+        .btn { padding: 12px 24px; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-success { background: #27ae60; color: white; }
+        .btn-outline { background: white; border: 2px solid var(--primary); color: var(--primary); }
+        .btn-sm { padding: 5px 12px; font-size: 12px; }
+        .table-container { overflow-x: auto; margin-top: 15px; }
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 12px; overflow: hidden; }
+        th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #f4f6f9; font-weight: 600; color: #555; font-size: 13px; }
+        .search-box { margin-bottom: 20px; }
+        .search-box input { width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 15px; }
+        
+        /* News & Media & Replies */
+        .news-item { background: white; border-radius: 16px; padding: 20px; margin-bottom: 28px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); transition: 0.2s; position: relative; }
+        .news-item h4 { margin-bottom: 8px; color: var(--primary); font-size: 1.25rem; padding-right: 80px; }
+        .news-meta { font-size: 12px; color: #888; margin-bottom: 12px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+        .media-container { margin-top: 16px; border-radius: 12px; overflow: hidden; background: #f1f3f5; text-align: center; max-width: 100%; }
+        .media-container img, .media-container video { max-width: 100%; max-height: 460px; border-radius: 12px; object-fit: contain; }
+        .media-container audio { width: 100%; margin: 10px 0; }
+        .file-badge { display: inline-block; background: #e9ecef; border-radius: 20px; padding: 4px 12px; font-size: 12px; color: #495057; margin-top: 8px; }
+        .delete-news-btn { position: absolute; top: 18px; right: 20px; background: rgba(231,76,60,0.1); border: none; color: #e74c3c; cursor: pointer; font-size: 16px; padding: 5px 10px; border-radius: 30px; transition: 0.2s; display: flex; align-items: center; gap: 4px; font-weight: 500; }
+        .delete-news-btn:hover { background: #e74c3c; color: white; }
+        
+        .replies-section { margin-top: 20px; border-top: 1px solid #edf2f7; padding-top: 16px; }
+        .reply-count { font-size: 13px; font-weight: 600; color: #4a5568; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+        .replies-list { margin-bottom: 12px; max-height: 300px; overflow-y: auto; }
+        .single-reply { background: #f8fafc; padding: 10px 14px; border-radius: 14px; margin-bottom: 10px; border-left: 3px solid var(--primary); display: flex; justify-content: space-between; align-items: flex-start; }
+        .reply-content { flex: 1; }
+        .reply-author { font-weight: 700; color: var(--primary-dark); font-size: 13px; display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+        .reply-date { font-size: 11px; color: #94a3b8; font-weight: normal; }
+        .reply-text { color: #1e293b; line-height: 1.4; word-break: break-word; font-size: 14px; }
+        .delete-reply-btn { background: none; border: none; color: #e74c3c; cursor: pointer; font-size: 14px; padding: 4px 8px; border-radius: 20px; transition: 0.2s; }
+        .delete-reply-btn:hover { background: #fee2e2; }
+        .reply-btn { background: none; border: none; color: var(--primary); cursor: pointer; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px; border-radius: 30px; transition: 0.2s; margin-top: 6px; }
+        .reply-btn:hover { background: #eef2ff; }
+        .reply-form-container { margin-top: 12px; display: none; }
+        .reply-textarea { width: 100%; padding: 10px; border: 1.5px solid #e2e8f0; border-radius: 14px; font-family: inherit; font-size: 14px; resize: vertical; margin-bottom: 8px; }
+        .submit-reply { background: var(--primary); color: white; border: none; padding: 6px 16px; border-radius: 30px; font-weight: 600; cursor: pointer; font-size: 13px; }
+        .cancel-reply { background: #e2e8f0; margin-left: 8px; color: #334155; }
+        
+        /* Live Chat */
+        .chat-container { height: 500px; display: flex; flex-direction: column; }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 15px; background: #f9fafb; border-radius: 16px; margin-bottom: 15px; }
+        .chat-message { background: white; padding: 10px 14px; border-radius: 14px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: flex-start; }
+        .chat-message-content { flex: 1; }
+        .chat-author { font-weight: 700; color: var(--primary-dark); font-size: 14px; margin-bottom: 4px; }
+        .chat-text { color: #1e293b; font-size: 14px; word-break: break-word; }
+        .chat-time { font-size: 10px; color: #94a3b8; margin-left: 10px; }
+        .delete-chat-btn { background: none; border: none; color: #e74c3c; cursor: pointer; font-size: 12px; padding: 2px 6px; border-radius: 12px; }
+        .delete-chat-btn:hover { background: #fee2e2; }
+        .chat-input-area { display: flex; gap: 10px; }
+        .chat-input { flex: 1; padding: 12px; border: 2px solid #e0e0e0; border-radius: 30px; font-size: 14px; outline: none; }
+        .chat-input:focus { border-color: var(--primary); }
+        
+        .toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%) translateY(-120px); background: var(--success); color: white; padding: 14px 24px; border-radius: 12px; font-weight: 600; z-index: 1000; transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+        .media-help { font-size: 12px; color: #6c757d; margin-top: 4px; }
+    </style>
+</head>
+<body>
+    <div class="toast" id="toast"></div>
+
+    <!-- LOGIN / REGISTER CARD -->
+    <div class="login-container" id="loginContainer">
+        <div class="card">
+            <div class="logo-area"><div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg></div></div>
+            <div class="tabs" id="tabsContainer"><button class="tab-btn active" data-tab="login">Sign In</button><button class="tab-btn" data-tab="register">Sign Up</button></div>
+            <div class="form-container">
+                <div class="form-panel active" id="loginPanel"><form id="loginForm"><div class="form-group"><label>Email</label><div class="input-wrapper"><input type="email" id="loginEmail" placeholder="you@example.com" required><svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 4L12 14 2 4"/></svg></div><div class="error-message" id="loginEmailError"><span></span></div></div><div class="form-group"><label>Password</label><div class="input-wrapper"><input type="password" id="loginPassword" placeholder="Password" required><button type="button" class="toggle-password" data-target="loginPassword"><svg class="eye-icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div><div class="error-message" id="loginPasswordError"><span></span></div></div><div class="forgot-row"><label class="remember-me"><input type="checkbox"> Remember me</label><a href="#" class="forgot-link">Forgot password?</a></div><button type="submit" class="submit-btn"><span class="btn-text">Sign In</span><span class="spinner"></span></button></form></div>
+                <div class="form-panel" id="registerPanel"><form id="registerForm"><div class="form-group"><label>Full Name</label><div class="input-wrapper"><input type="text" id="regName" placeholder="John Doe" required></div><div class="error-message" id="regNameError"><span></span></div></div><div class="form-group"><label>Email</label><div class="input-wrapper"><input type="email" id="regEmail" placeholder="you@example.com" required></div><div class="error-message" id="regEmailError"><span></span></div></div><div class="form-group"><label>Password</label><div class="input-wrapper"><input type="password" id="regPassword" placeholder="Min. 8 chars" required><button type="button" class="toggle-password" data-target="regPassword"><svg class="eye-icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div><div class="password-strength" id="passwordStrengthBars"><span class="strength-bar"></span><span class="strength-bar"></span><span class="strength-bar"></span><span class="strength-bar"></span></div><div class="strength-text" id="strengthText"></div><div class="error-message" id="regPasswordError"><span></span></div></div><div class="form-group"><label>Confirm Password</label><div class="input-wrapper"><input type="password" id="regConfirmPassword" placeholder="Re-enter" required><button type="button" class="toggle-password" data-target="regConfirmPassword"><svg class="eye-icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div><div class="error-message" id="regConfirmPasswordError"><span></span></div></div><div class="terms-row"><input type="checkbox" id="agreeTerms" required> <span>I agree to the <a href="#">Terms</a> and <a href="#">Privacy</a></span></div><div class="error-message" id="termsError"><span>You must agree</span></div><button type="submit" class="submit-btn"><span class="btn-text">Create Account</span><span class="spinner"></span></button></form></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="dashboard" id="dashboard">
+        <div class="sidebar"><div class="sidebar-header"><h2>MemberHub</h2></div><div class="user-info" id="sidebarUser"></div>
+            <ul class="nav-menu">
+                <li class="nav-item active" data-panel="registerMember"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg> Register Member</li>
+                <li class="nav-item" data-panel="searchMembers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Search Members</li>
+                <li class="nav-item" data-panel="deleteRecords"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Delete Records</li>
+                <li class="nav-item" data-panel="saveBackup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Save & Backup</li>
+                <li class="nav-item" data-panel="printSection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 12H4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Print</li>
+                <li class="nav-item" data-panel="newsFeed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg> News Feed</li>
+                <li class="nav-item" data-panel="liveChat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Live Chat</li>
+            </ul><button class="logout-btn" id="logoutBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Logout</button>
+        </div>
+        <div class="main-content">
+            <div class="panel active" id="registerMember"><h3>➕ Register New Member</h3><div class="card-style"><form id="memberForm"><div class="form-row"><div class="input-field"><label>Full Name</label><input type="text" id="memberName" required></div><div class="input-field"><label>Email</label><input type="email" id="memberEmail" required></div><div class="input-field"><label>Phone</label><input type="text" id="memberPhone"></div><div class="input-field"><label>Address</label><input type="text" id="memberAddress"></div></div><button type="submit" class="btn btn-primary" style="margin-top:15px;">Save Member</button></form></div><div id="memberFormMsg" style="color:var(--success); font-weight:500;"></div></div>
+            <div class="panel" id="searchMembers"><h3>🔍 Search Members</h3><div class="search-box"><input type="text" id="searchInput" placeholder="Search by name or email..."></div><div class="table-container"><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Address</th></tr></thead><tbody id="searchResults"></tbody></table></div></div>
+            <div class="panel" id="deleteRecords"><h3>🗑️ Delete Records</h3><p>Click delete next to a member to remove them permanently.</p><div class="table-container"><table><thead><tr><th>Name</th><th>Email</th><th>Action</th></tr></thead><tbody id="deleteTableBody"></tbody></table></div></div>
+            <div class="panel" id="saveBackup"><h3>💾 Save & Backup</h3><div class="card-style"><p>Download the entire member database as a JSON file.</p><button class="btn btn-primary" id="backupBtn">📥 Download Backup</button></div></div>
+            <div class="panel" id="printSection"><h3>🖨️ Print Member List</h3><div class="card-style"><p>Preview and print the current member records.</p><button class="btn btn-outline" id="printBtn">🖨️ Open Print Preview</button><div class="table-container" id="printTableContainer" style="margin-top:20px;"></div></div></div>
+            <div class="panel" id="newsFeed"><h3>📰 News Feed with Replies & Media (up to 50MB)</h3><div class="card-style"><form id="newsForm"><div class="input-field"><label>📌 Title</label><input type="text" id="newsTitle" required></div><div class="input-field" style="margin-top:12px;"><label>📝 Content</label><input type="text" id="newsContent" required></div><div class="input-field" style="margin-top:12px;"><label>🎬 Attach Media (Image/Video/Audio) - Max 50MB</label><input type="file" id="newsMedia" accept="image/*,video/*,audio/*"><div class="media-help">Large files stored in IndexedDB.</div></div><button type="submit" class="btn btn-primary" style="margin-top:14px;">🚀 Post</button></form></div><div id="newsList"></div></div>
+            <div class="panel" id="liveChat"><h3>💬 Live Chat (Real-time)</h3><div class="card-style chat-container"><div class="chat-messages" id="chatMessages"></div><div class="chat-input-area"><input type="text" id="chatInput" class="chat-input" placeholder="Type your message..."><button id="sendChatBtn" class="btn btn-primary">Send</button></div></div></div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ---------- STORAGE KEYS ----------
+            const STORAGE_KEYS = { users: 'registeredUsers', members: 'memberDatabase', news: 'newsFeedMeta', currentUser: 'currentUser', chat: 'liveChatMessages' };
+            
+            // ---------- INDEXED DB FOR LARGE MEDIA (same as before) ----------
+            const DB_NAME = 'MemberHubMediaDB';
+            const STORE_NAME = 'mediaBlobs';
+            let dbPromise = null;
+            function openDB() { if (dbPromise) return dbPromise; dbPromise = new Promise((resolve, reject) => { const request = indexedDB.open(DB_NAME, 1); request.onerror = () => reject(request.error); request.onsuccess = () => resolve(request.result); request.onupgradeneeded = (e) => { const db = e.target.result; if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'id' }); }; }); return dbPromise; }
+            async function storeMediaBlob(mediaId, blob, mimeType) { const db = await openDB(); return new Promise((resolve, reject) => { const tx = db.transaction(STORE_NAME, 'readwrite'); const store = tx.objectStore(STORE_NAME); const req = store.put({ id: mediaId, blob: blob, mimeType: mimeType, timestamp: Date.now() }); req.onsuccess = () => resolve(); req.onerror = () => reject(req.error); }); }
+            async function getMediaBlob(mediaId) { const db = await openDB(); return new Promise((resolve, reject) => { const tx = db.transaction(STORE_NAME, 'readonly'); const store = tx.objectStore(STORE_NAME); const req = store.get(mediaId); req.onsuccess = () => resolve(req.result ? req.result.blob : null); req.onerror = () => reject(req.error); }); }
+            async function deleteMediaBlob(mediaId) { if (!mediaId) return; const db = await openDB(); return new Promise((resolve, reject) => { const tx = db.transaction(STORE_NAME, 'readwrite'); const store = tx.objectStore(STORE_NAME); const req = store.delete(mediaId); req.onsuccess = () => resolve(); req.onerror = () => reject(req.error); }); }
+            
+            // ---------- HELPERS ----------
+            function getStored(key) { return JSON.parse(localStorage.getItem(key) || '[]'); }
+            function setStored(key, data) { localStorage.setItem(key, JSON.stringify(data)); }
+            function showToast(msg, isError = false) { const toast = document.getElementById('toast'); toast.textContent = msg; toast.style.background = isError ? '#e74c3c' : '#27ae60'; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 3000); }
+            function getCurrentUser() { return JSON.parse(localStorage.getItem(STORAGE_KEYS.currentUser)); }
+            function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, m => m==='&'?'&amp;':m==='<'?'&lt;':'&gt;'); }
+            
+            // Member functions (unchanged)
+            function getMembers() { return getStored(STORAGE_KEYS.members); }
+            function saveMembers(members) { setStored(STORAGE_KEYS.members, members); }
+            function addMember(member) { const members = getMembers(); members.push({ id: Date.now(), ...member }); saveMembers(members); }
+            function deleteMember(id) { let members = getMembers(); members = members.filter(m => m.id !== id); saveMembers(members); }
+            function renderSearchResults(query = '') { const members = getMembers(); const filtered = query ? members.filter(m => m.name.toLowerCase().includes(query.toLowerCase()) || m.email.toLowerCase().includes(query.toLowerCase())) : members; document.getElementById('searchResults').innerHTML = filtered.length ? filtered.map(m => `<tr><td>${escapeHtml(m.name)}</td><td>${escapeHtml(m.email)}</td><td>${escapeHtml(m.phone||'-')}</td><td>${escapeHtml(m.address||'-')}</td></tr>`).join('') : '<tr><td colspan="4">No members found.</td></tr>'; }
+            function renderDeleteTable() { const members = getMembers(); const tbody = document.getElementById('deleteTableBody'); tbody.innerHTML = members.length ? members.map(m => `<tr><td>${escapeHtml(m.name)}</td><td>${escapeHtml(m.email)}</td><td><button class="btn btn-danger btn-sm" data-id="${m.id}">Delete</button></td></tr>`).join('') : '<tr><td colspan="3">No members to delete.</td></tr>'; document.querySelectorAll('#deleteTableBody .btn-danger').forEach(btn => { btn.addEventListener('click', () => { if(confirm('Delete permanently?')) { deleteMember(Number(btn.dataset.id)); renderDeleteTable(); renderSearchResults(document.getElementById('searchInput')?.value||''); if(document.getElementById('printSection').classList.contains('active')) renderPrintTable(); showToast('Member deleted'); } }); }); }
+            function renderPrintTable() { const members = getMembers(); document.getElementById('printTableContainer').innerHTML = members.length ? `<table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Address</th></tr></thead><tbody>${members.map(m=>`<tr><td>${escapeHtml(m.name)}</td><td>${escapeHtml(m.email)}</td><td>${escapeHtml(m.phone||'-')}</td><td>${escapeHtml(m.address||'-')}</td></tr>`).join('')}</tbody></table>` : '<p>No members to print.</p>'; }
+            
+            // ---------- NEWS WITH DELETE FOR AUTHOR ----------
+            async function getNewsMeta() { return getStored(STORAGE_KEYS.news); }
+            async function saveNewsMeta(meta) { setStored(STORAGE_KEYS.news, meta); }
+            async function addReply(newsId, replyText) { const user = getCurrentUser(); if(!user) return false; const newsMeta = await getNewsMeta(); const news = newsMeta.find(n => n.id == newsId); if(!news) return false; if(!news.replies) news.replies = []; news.replies.push({ id: Date.now(), author: user.name || user.email, text: replyText.trim(), date: new Date().toISOString() }); await saveNewsMeta(newsMeta); return true; }
+            async function deleteReply(newsId, replyId) { const user = getCurrentUser(); if(!user) return false; const newsMeta = await getNewsMeta(); const news = newsMeta.find(n => n.id == newsId); if(!news) return false; const replyIndex = news.replies.findIndex(r => r.id == replyId); if(replyIndex !== -1 && news.replies[replyIndex].author === (user.name || user.email)) { news.replies.splice(replyIndex,1); await saveNewsMeta(newsMeta); return true; } return false; }
+            async function deleteNewsPost(newsId, mediaId, newsAuthor) { const user = getCurrentUser(); if(!user || (user.name || user.email) !== newsAuthor) return false; const newsMeta = await getNewsMeta(); const idx = newsMeta.findIndex(n => n.id == newsId); if(idx !== -1) { if(mediaId) await deleteMediaBlob(mediaId); newsMeta.splice(idx,1); await saveNewsMeta(newsMeta); return true; } return false; }
+            
+            async function renderNewsFeed() {
+                const newsMeta = await getNewsMeta();
+                const currentUser = getCurrentUser();
+                const currentAuthorName = currentUser ? (currentUser.name || currentUser.email) : null;
+                if (!newsMeta.length) { document.getElementById('newsList').innerHTML = '<div class="card-style" style="text-align:center;">📭 No news yet. Be the first to post!</div>'; return; }
+                let html = '';
+                for (let item of [...newsMeta].reverse()) {
+                    let mediaHtml = '';
+                    if (item.mediaId) { try { const blob = await getMediaBlob(item.mediaId); if(blob) { const url = URL.createObjectURL(blob); if(item.mediaType.startsWith('image/')) mediaHtml = `<div class="media-container"><img src="${url}" loading="lazy" onload="URL.revokeObjectURL('${url}')"></div>`; else if(item.mediaType.startsWith('video/')) mediaHtml = `<div class="media-container"><video controls src="${url}" style="max-width:100%; max-height:460px;"></video></div>`; else if(item.mediaType.startsWith('audio/')) mediaHtml = `<div class="media-container"><audio controls src="${url}" style="width:100%"></audio></div>`; else mediaHtml = `<div class="media-container"><span class="file-badge">📎 ${item.mediaType}</span></div>`; setTimeout(()=>URL.revokeObjectURL(url),5000); } } catch(e) { mediaHtml = '<div class="media-container"><span>Error loading media</span></div>'; } }
+                    const showDeletePost = (currentAuthorName === item.author);
+                    const repliesHtml = (item.replies || []).map(r => {
+                        const showDeleteReply = (currentAuthorName === r.author);
+                        return `<div class="single-reply"><div class="reply-content"><div class="reply-author">${escapeHtml(r.author)} <span class="reply-date">${new Date(r.date).toLocaleString()}</span></div><div class="reply-text">${escapeHtml(r.text)}</div></div>${showDeleteReply ? `<button class="delete-reply-btn" data-news-id="${item.id}" data-reply-id="${r.id}">🗑️</button>` : ''}</div>`;
+                    }).join('');
+                    html += `<div class="news-item" data-news-id="${item.id}">
+                        ${showDeletePost ? `<button class="delete-news-btn" data-id="${item.id}" data-media-id="${item.mediaId || ''}" data-author="${escapeHtml(item.author)}">🗑️ Delete Post</button>` : ''}
+                        <h4>${escapeHtml(item.title)}</h4>
+                        <div class="news-meta">👤 ${escapeHtml(item.author)} • 📅 ${new Date(item.date).toLocaleString()}</div>
+                        <p>${escapeHtml(item.content)}</p>${mediaHtml}
+                        <div class="replies-section"><div class="reply-count">💬 ${(item.replies||[]).length} Replies</div><div class="replies-list">${repliesHtml || '<em>No replies yet.</em>'}</div>
+                        <button class="reply-btn" data-news-id="${item.id}">💬 Reply</button>
+                        <div class="reply-form-container" data-news-id="${item.id}" style="display:none;"><textarea class="reply-textarea" rows="2" placeholder="Write a reply..."></textarea><div><button class="submit-reply">Post Reply</button> <button class="cancel-reply">Cancel</button></div></div></div></div>`;
+                }
+                document.getElementById('newsList').innerHTML = html;
+                // Attach events
+                document.querySelectorAll('.delete-news-btn').forEach(btn => btn.addEventListener('click', async (e) => { e.stopPropagation(); const id = Number(btn.dataset.id); const mediaId = btn.dataset.mediaId; const author = btn.dataset.author; if(await deleteNewsPost(id, mediaId, author)) { showToast('Post deleted'); await renderNewsFeed(); } else showToast('Cannot delete', true); }));
+                document.querySelectorAll('.delete-reply-btn').forEach(btn => btn.addEventListener('click', async (e) => { e.stopPropagation(); const newsId = Number(btn.dataset.newsId); const replyId = Number(btn.dataset.replyId); if(await deleteReply(newsId, replyId)) { showToast('Reply deleted'); await renderNewsFeed(); } else showToast('Cannot delete', true); }));
+                document.querySelectorAll('.reply-btn').forEach(btn => btn.addEventListener('click', (e) => { const newsId = btn.dataset.newsId; const container = document.querySelector(`.reply-form-container[data-news-id="${newsId}"]`); container.style.display = container.style.display === 'none' ? 'block' : 'none'; }));
+                document.querySelectorAll('.submit-reply').forEach(btn => btn.addEventListener('click', async (e) => { const container = btn.closest('.reply-form-container'); const newsId = container.dataset.newsId; const textarea = container.querySelector('.reply-textarea'); const text = textarea.value.trim(); if(!text) return showToast('Empty reply', true); if(await addReply(Number(newsId), text)) { showToast('Reply added'); textarea.value = ''; container.style.display = 'none'; await renderNewsFeed(); } }));
+                document.querySelectorAll('.cancel-reply').forEach(btn => btn.addEventListener('click', (e) => { const container = btn.closest('.reply-form-container'); container.style.display = 'none'; container.querySelector('.reply-textarea').value = ''; }));
+            }
+            
+            // ---------- LIVE CHAT (real-time using storage event) ----------
+            function getChatMessages() { return getStored(STORAGE_KEYS.chat); }
+            function saveChatMessages(msgs) { setStored(STORAGE_KEYS.chat, msgs); }
+            function sendChatMessage(text) { const user = getCurrentUser(); if(!user) { showToast('Login to chat', true); return false; } const messages = getChatMessages(); messages.push({ id: Date.now(), author: user.name || user.email, text: text.trim(), timestamp: Date.now() }); saveChatMessages(messages); triggerChatUpdate(); return true; }
+            function deleteChatMessage(msgId, author) { const user = getCurrentUser(); if(!user || author !== (user.name || user.email)) return false; let messages = getChatMessages(); messages = messages.filter(m => m.id !== msgId); saveChatMessages(messages); triggerChatUpdate(); return true; }
+            function triggerChatUpdate() { window.dispatchEvent(new Event('chatUpdate')); localStorage.setItem('chat_trigger', Date.now()); }
+            function renderChat() { const msgs = getChatMessages(); const currentUser = getCurrentUser(); const currentName = currentUser ? (currentUser.name || currentUser.email) : null; const container = document.getElementById('chatMessages'); if(!container) return; container.innerHTML = msgs.map(m => `<div class="chat-message"><div class="chat-message-content"><div class="chat-author">${escapeHtml(m.author)} <span class="chat-time">${new Date(m.timestamp).toLocaleTimeString()}</span></div><div class="chat-text">${escapeHtml(m.text)}</div></div>${currentName === m.author ? `<button class="delete-chat-btn" data-id="${m.id}" data-author="${escapeHtml(m.author)}">🗑️</button>` : ''}</div>`).join(''); container.scrollTop = container.scrollHeight; document.querySelectorAll('.delete-chat-btn').forEach(btn => btn.addEventListener('click', () => { const id = Number(btn.dataset.id); const author = btn.dataset.author; if(deleteChatMessage(id, author)) showToast('Message deleted'); else showToast('Cannot delete', true); })); }
+            function initChat() { renderChat(); window.addEventListener('storage', (e) => { if(e.key === 'chat_trigger' || e.key === STORAGE_KEYS.chat) renderChat(); }); window.addEventListener('chatUpdate', () => renderChat()); setInterval(() => renderChat(), 2000); document.getElementById('sendChatBtn')?.addEventListener('click', () => { const input = document.getElementById('chatInput'); if(input.value.trim()) { sendChatMessage(input.value); input.value = ''; } }); document.getElementById('chatInput')?.addEventListener('keypress', (e) => { if(e.key === 'Enter') document.getElementById('sendChatBtn').click(); }); }
+            
+            // ---------- NEWS FORM SUBMIT ----------
+            document.getElementById('newsForm').addEventListener('submit', async (e) => {
+                e.preventDefault(); const user = getCurrentUser(); if(!user) { showToast('Login required', true); return; }
+                const title = document.getElementById('newsTitle').value.trim(); const content = document.getElementById('newsContent').value.trim(); if(!title || !content) { showToast('Title & content required', true); return; }
+                const file = document.getElementById('newsMedia').files[0]; if(file && file.size > 50*1024*1024) { showToast('Max 50MB', true); return; }
+                const btn = e.target.querySelector('button'); const orig = btn.innerHTML; btn.innerHTML = '⏳ Uploading...'; btn.disabled = true;
+                try {
+                    const newsId = Date.now(); let mediaId = null, mediaType = null;
+                    if(file) { mediaId = `media_${newsId}_${Date.now()}`; mediaType = file.type; await storeMediaBlob(mediaId, file, mediaType); }
+                    const news = await getNewsMeta(); news.push({ id: newsId, title, content, author: user.name || user.email, date: new Date().toISOString(), mediaId, mediaType, replies: [] });
+                    await saveNewsMeta(news); document.getElementById('newsForm').reset(); await renderNewsFeed(); showToast('Posted!');
+                } catch(err) { showToast('Error', true); } finally { btn.innerHTML = orig; btn.disabled = false; }
+            });
+            
+            // ---------- LOGIN / REGISTER ----------
+            function clearAllErrors(formId) { const form = document.getElementById(formId); if(form) form.querySelectorAll('.error-message').forEach(el => el.classList.remove('visible')); }
+            function showError(inputId, msg) { const el = document.getElementById(inputId+'Error'); if(el){ el.querySelector('span').textContent=msg; el.classList.add('visible'); } }
+            document.getElementById('loginForm').addEventListener('submit', (e) => { e.preventDefault(); clearAllErrors('loginForm'); const email = document.getElementById('loginEmail').value.trim(); const pwd = document.getElementById('loginPassword').value; if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError('loginEmail','Valid email'); return; } if(!pwd) { showError('loginPassword','Password required'); return; } const users = getStored(STORAGE_KEYS.users); const user = users.find(u => u.email === email && u.password === pwd); if(user || (email==='demo@example.com' && pwd==='demo123')) { showToast('Login success'); loginUser(user || { name:'Demo User', email:'demo@example.com' }); } else showError('loginPassword','Invalid'); });
+            document.getElementById('registerForm').addEventListener('submit', (e) => { e.preventDefault(); clearAllErrors('registerForm'); const name = document.getElementById('regName').value.trim(); const email = document.getElementById('regEmail').value.trim(); const pwd = document.getElementById('regPassword').value; const confirm = document.getElementById('regConfirmPassword').value; if(!name) { showError('regName','Name required'); return; } if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError('regEmail','Valid email'); return; } if(pwd.length<8) { showError('regPassword','Min 8 chars'); return; } if(pwd!==confirm) { showError('regConfirmPassword','Mismatch'); return; } if(!document.getElementById('agreeTerms').checked) { document.getElementById('termsError').classList.add('visible'); return; } const users = getStored(STORAGE_KEYS.users); if(users.some(u=>u.email===email)) { showError('regEmail','Email exists'); return; } users.push({ name, email, password:pwd, registeredAt: new Date().toISOString() }); setStored(STORAGE_KEYS.users, users); showToast('Account created!'); loginUser({ name, email }); });
+            document.getElementById('regPassword').addEventListener('input', () => { const p = document.getElementById('regPassword').value; let s=0; if(p.length>=8) s++; if(p.length>=12) s++; if(/[A-Z]/.test(p)) s++; if(/[0-9]/.test(p)) s++; if(/[^A-Za-z0-9]/.test(p)) s++; const bars = document.querySelectorAll('#passwordStrengthBars .strength-bar'); bars.forEach((b,i)=>{ b.classList.remove('active','weak','medium','strong'); if(i<s) b.classList.add('active', s<=2?'weak':s<=3?'medium':'strong'); }); document.getElementById('strengthText').textContent = p.length===0?'':s<=2?'Weak':s<=3?'Medium':'Strong'; });
+            document.querySelectorAll('.tab-btn').forEach(btn => { btn.addEventListener('click', () => { document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); const tab = btn.dataset.tab; document.getElementById('tabsContainer').classList.toggle('register-active', tab==='register'); document.getElementById('loginPanel').classList.toggle('active', tab==='login'); document.getElementById('registerPanel').classList.toggle('active', tab==='register'); }); });
+            document.querySelectorAll('.toggle-password').forEach(btn => { btn.addEventListener('click', () => { const inp = document.getElementById(btn.dataset.target); inp.type = inp.type === 'password' ? 'text' : 'password'; }); });
+            document.getElementById('memberForm').addEventListener('submit', (e) => { e.preventDefault(); const name = document.getElementById('memberName').value.trim(); const email = document.getElementById('memberEmail').value.trim(); if(!name || !email) return showToast('Name/email required', true); addMember({ name, email, phone: document.getElementById('memberPhone').value.trim(), address: document.getElementById('memberAddress').value.trim() }); document.getElementById('memberForm').reset(); document.getElementById('memberFormMsg').textContent = 'Member saved!'; setTimeout(()=>document.getElementById('memberFormMsg').textContent='',2000); showToast('Member registered'); if(document.getElementById('searchMembers').classList.contains('active')) renderSearchResults(document.getElementById('searchInput').value); if(document.getElementById('deleteRecords').classList.contains('active')) renderDeleteTable(); if(document.getElementById('printSection').classList.contains('active')) renderPrintTable(); });
+            document.getElementById('searchInput').addEventListener('input', () => renderSearchResults(document.getElementById('searchInput').value));
+            document.getElementById('backupBtn').addEventListener('click', () => { const members = getMembers(); const blob = new Blob([JSON.stringify(members,null,2)],{type:'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `member_backup_${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(blob); showToast('Backup downloaded'); });
+            document.getElementById('printBtn').addEventListener('click', () => { const members = getMembers(); if(!members.length) return showToast('No members', true); const win = window.open('','_blank'); win.document.write(`<html><head><title>Members</title><style>body{font-family:sans-serif;margin:40px;} table{border-collapse:collapse;width:100%;} th,td{border:1px solid #ddd;padding:8px;}</style></head><body><h2>Member List</h2>${document.getElementById('printTableContainer').innerHTML}</body></html>`); win.document.close(); win.print(); });
+            
+            async function refreshAllPanels() { renderSearchResults(''); renderDeleteTable(); renderPrintTable(); await renderNewsFeed(); renderChat(); }
+            async function loginUser(user) { localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(user)); document.getElementById('loginContainer').style.display = 'none'; document.getElementById('dashboard').classList.add('active'); document.getElementById('sidebarUser').innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-7 8-7s8 3 8 7"/></svg> ${escapeHtml(user.name || user.email)}`; await refreshAllPanels(); document.querySelector('.nav-item[data-panel="registerMember"]').click(); }
+            function logout() { localStorage.removeItem(STORAGE_KEYS.currentUser); document.getElementById('loginContainer').style.display = 'block'; document.getElementById('dashboard').classList.remove('active'); }
+            document.getElementById('logoutBtn').addEventListener('click', logout);
+            document.querySelectorAll('.nav-item').forEach(item => { item.addEventListener('click', async () => { document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active')); item.classList.add('active'); const panelId = item.dataset.panel; document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active')); document.getElementById(panelId).classList.add('active'); if(panelId === 'deleteRecords') renderDeleteTable(); if(panelId === 'searchMembers') renderSearchResults(document.getElementById('searchInput').value); if(panelId === 'printSection') renderPrintTable(); if(panelId === 'newsFeed') await renderNewsFeed(); if(panelId === 'liveChat') renderChat(); }); });
+            
+            async function checkSession() { let news = getStored(STORAGE_KEYS.news); let updated=false; for(let n of news) { if(!n.replies) { n.replies=[]; updated=true; } } if(updated) setStored(STORAGE_KEYS.news, news); if(!getStored(STORAGE_KEYS.chat).length) setStored(STORAGE_KEYS.chat, []); const cu = getCurrentUser(); if(cu) { document.getElementById('loginContainer').style.display = 'none'; document.getElementById('dashboard').classList.add('active'); document.getElementById('sidebarUser').innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-7 8-7s8 3 8 7"/></svg> ${escapeHtml(cu.name || cu.email)}`; await refreshAllPanels(); initChat(); } else { document.getElementById('loginContainer').style.display = 'block'; document.getElementById('dashboard').classList.remove('active'); } }
+            checkSession();
+        })();
+    </script>
+</body>
+</html>
